@@ -127,157 +127,151 @@ elif st.session_state.page == "analysis":
         st.session_state.page = "dq"
         st.rerun()
 
-    st.write("Upload Customer Churn Excel Workbook")
+    st.success("✅ Sample Customer Churn Dataset Loaded")
 
-    uploaded_churn_file = st.file_uploader(
-        "Upload Churn Dataset",
-        type=["xlsx"],
-        key="churn_file"
-    )
-
-    if uploaded_churn_file is not None:
+    workbook_path = "customer_churn_data_raw.xlsx"
 
         # Read all sheets
-        customer_df = pd.read_excel(
-            uploaded_churn_file,
-            sheet_name="db_customer"
-        )
+    customer_df = pd.read_excel(
+    workbook_path,
+    sheet_name="db_customer"
+    )
 
-        subscription_df = pd.read_excel(
-            uploaded_churn_file,
-            sheet_name="db_subscription"
-        )
+    subscription_df = pd.read_excel(
+    workbook_path,
+    sheet_name="db_subscription"
+    )
 
-        support_df = pd.read_excel(
-            uploaded_churn_file,
-            sheet_name="db_support"
-        )
+    support_df = pd.read_excel(
+    workbook_path,
+    sheet_name="db_support"
+    )
 
-        # Clean support table
-        support_df = support_df.drop_duplicates(
-            subset=["customerid"],
-            keep="last"
-        )
+    # Clean support table
+    support_df = support_df.drop_duplicates(
+        subset=["customerid"],
+        keep="last"
+    )
 
-        # Merge all tables
-        df = (
-            subscription_df
-            .merge(customer_df, on="customerid", how="left")
-            .merge(support_df, on="customerid", how="left")
-        )
+    # Merge all tables
+    df = (
+        subscription_df
+        .merge(customer_df, on="customerid", how="left")
+        .merge(support_df, on="customerid", how="left")
+    )
 
-        # Create churn flag
-        df["churn_flag"] = (
-            df["cancellation_date"]
-            .notna()
-            .astype(int)
-        )
+    # Create churn flag
+    df["churn_flag"] = (
+        df["cancellation_date"]
+        .notna()
+        .astype(int)
+    )
 
-        # Dashboard Preview
-        st.subheader("📋 Merged Dataset Preview")
-        st.dataframe(df.head())
+    # Dashboard Preview
+    st.subheader("📋 Merged Dataset Preview")
+    st.dataframe(df.head())
 
-        # =======================
-        # KPI Metrics
-        # =======================
+    # =======================
+    # KPI Metrics
+    # =======================
 
-        churn_rate = df["churn_flag"].mean() * 100
-        retention_rate = 100 - churn_rate
-        arpu = df["monthly_charges"].mean()
+    churn_rate = df["churn_flag"].mean() * 100
+    retention_rate = 100 - churn_rate
+    arpu = df["monthly_charges"].mean()
 
-        revenue_at_risk = df.loc[
-            df["churn_flag"] == 1,
-            "monthly_charges"
-        ].sum()
+    revenue_at_risk = df.loc[
+        df["churn_flag"] == 1,
+        "monthly_charges"
+    ].sum()
 
-        col1, col2, col3, col4 = st.columns(4)
+    col1, col2, col3, col4 = st.columns(4)
 
-        col1.metric(
-            "Churn Rate",
-            f"{churn_rate:.2f}%"
-        )
+    col1.metric(
+        "Churn Rate",
+        f"{churn_rate:.2f}%"
+    )
 
-        col2.metric(
-            "Retention Rate",
-            f"{retention_rate:.2f}%"
-        )
+    col2.metric(
+        "Retention Rate",
+        f"{retention_rate:.2f}%"
+    )
 
-        col3.metric(
-            "ARPU",
-            f"{arpu:.2f}"
-        )
+    col3.metric(
+        "ARPU",
+        f"{arpu:.2f}"
+    )
 
-        col4.metric(
-            "Revenue At Risk",
-            f"{revenue_at_risk:.2f}"
-        )
+    col4.metric(
+        "Revenue At Risk",
+        f"{revenue_at_risk:.2f}"
+    )
 
-        # =======================
-        # Churn by Plan Type
-        # =======================
+    # =======================
+    # Churn by Plan Type
+    # =======================
 
-        st.subheader("📈 Churn Rate by Plan Type")
+    st.subheader("📈 Churn Rate by Plan Type")
 
-        churn_by_plan = (
-            df.groupby("plan_type")["churn_flag"]
-            .mean()
-            .mul(100)
-            .sort_values(ascending=False)
-        )
+    churn_by_plan = (
+        df.groupby("plan_type")["churn_flag"]
+        .mean()
+        .mul(100)
+        .sort_values(ascending=False)
+    )
 
-        st.bar_chart(churn_by_plan)
+    st.bar_chart(churn_by_plan)
 
-        # =======================
-        # Churn by State
-        # =======================
+    # =======================
+    # Churn by State
+    # =======================
 
-        st.subheader("🌍 Churn Rate by State")
+    st.subheader("🌍 Churn Rate by State")
 
-        churn_by_state = (
-            df.groupby("state")["churn_flag"]
-            .mean()
-            .mul(100)
-            .sort_values(ascending=False)
-        )
+    churn_by_state = (
+        df.groupby("state")["churn_flag"]
+        .mean()
+        .mul(100)
+        .sort_values(ascending=False)
+    )
 
-        st.bar_chart(churn_by_state)
+    st.bar_chart(churn_by_state)
 
-        # =======================
-        # Churn Risk Categories
-        # =======================
+    # =======================
+    # Churn Risk Categories
+    # =======================
 
-        conditions = [
-            (df["churn_score"] < 50),
-            ((df["churn_score"] >= 50) &
-             (df["churn_score"] < 70)),
-            (df["churn_score"] >= 70)
-        ]
+    conditions = [
+        (df["churn_score"] < 50),
+        ((df["churn_score"] >= 50) &
+            (df["churn_score"] < 70)),
+        (df["churn_score"] >= 70)
+    ]
 
-        choices = [
-            "Low",
-            "Medium",
-            "High"
-        ]
+    choices = [
+        "Low",
+        "Medium",
+        "High"
+    ]
 
-        df["churn_risk"] = np.select(
-            conditions,
-            choices,
-            default="Unknown"
-        )
+    df["churn_risk"] = np.select(
+        conditions,
+        choices,
+        default="Unknown"
+    )
 
-        st.subheader("⚠️ Churn Risk Distribution")
+    st.subheader("⚠️ Churn Risk Distribution")
 
-        risk_counts = df["churn_risk"].value_counts()
+    risk_counts = df["churn_risk"].value_counts()
 
-        st.bar_chart(risk_counts)
+    st.bar_chart(risk_counts)
 
-        # =======================
-        # Customer Details
-        # =======================
+    # =======================
+    # Customer Details
+    # =======================
 
-        st.subheader("📋 Complete Customer Dataset")
+    st.subheader("📋 Complete Customer Dataset")
 
-        st.dataframe(df)
+    st.dataframe(df)
 
-    else:
-        st.info("Please upload the churn Excel workbook.")
+else:
+    st.info("Please upload the churn Excel workbook.")
